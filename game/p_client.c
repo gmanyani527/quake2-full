@@ -1156,6 +1156,11 @@ void PutClientInServer (edict_t *ent)
 		InitClientPersistant(client);
 	client->resp = resp;
 
+	//Wizard mana intialization
+	client->maxMana = 100;
+	client->mana = client->maxMana;
+	client->nextManaRegen = level.time + 1.0f;
+
 	// copy some data from the client to the entity
 	FetchClientEntData (ent);
 
@@ -1743,6 +1748,25 @@ void ClientThink (edict_t *ent, usercmd_t *ucmd)
 	}
 }
 
+void RegenerateMana(edict_t* ent)
+{
+	gclient_t* client = ent->client;
+
+	if (ent->deadflag || client->resp.spectator)
+		return;
+
+	if (level.time >= client->nextManaRegen)
+	{
+		client->mana += 5;
+
+		if (client->mana > client->maxMana)
+		{
+			client->mana = client->maxMana;
+		}
+
+		client->nextManaRegen = level.time + 1.0f;
+	}
+}
 
 /*
 ==============
@@ -1795,7 +1819,7 @@ void ClientBeginServerFrame (edict_t *ent)
 		}
 		return;
 	}
-
+	RegenerateMana(ent);
 	// add player trail so monsters can follow
 	if (!deathmatch->value)
 		if (!visible (ent, PlayerTrail_LastSpot() ) )

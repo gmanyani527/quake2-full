@@ -649,6 +649,43 @@ void fire_rocket (edict_t *self, vec3_t start, vec3_t dir, int damage, int speed
 	gi.linkentity (rocket);
 }
 
+void fire_fireball(edict_t* self, vec3_t start, vec3_t dir)
+{
+	edict_t* ball;
+
+	ball = G_Spawn();
+
+	VectorCopy(start, ball->s.origin);
+	VectorScale(dir, 700, ball->velocity);
+	vectoangles(dir, ball->s.angles);
+
+	ball->classname = "wizard_fireball";
+	ball->owner = self;
+
+	ball->movetype = MOVETYPE_FLYMISSILE;
+	ball->solid = SOLID_BBOX;
+	ball->clipmask = MASK_SHOT;
+
+	VectorClear(ball->mins);
+	VectorClear(ball->maxs);
+
+	ball->s.modelindex = gi.modelindex(
+		"models/objects/rocket/tris.md2");
+
+	ball->s.effects = EF_ROCKET;
+
+	ball->dmg = 100;
+	ball->radius_dmg = 80;
+	ball->dmg_radius = 120;
+
+	ball->touch = rocket_touch;
+
+	ball->think = G_FreeEdict;
+	ball->nextthink = level.time + 5.0f;
+
+	gi.linkentity(ball);
+}
+
 
 /*
 =================

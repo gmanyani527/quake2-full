@@ -899,6 +899,55 @@ void Cmd_PlayerList_f(edict_t *ent)
 	gi.cprintf(ent, PRINT_HIGH, "%s", text);
 }
 
+void Cmd_Mana_f(edict_t* ent)
+{
+	gi.cprintf(ent, PRINT_HIGH, "Mana: %d / %d\n",
+		ent->client->mana,
+		ent->client->maxMana);
+}
+void Cmd_TestMana_f(edict_t* ent)
+{
+	if (ent->deadflag || ent->client->resp.spectator)
+		return;
+
+	if (ent->client->mana >= 25)
+	{
+		ent->client->mana -= 25;
+		Cmd_Mana_f(ent);
+	}
+	else
+	{
+		gi.cprintf(ent, PRINT_HIGH,
+			"Not enough mana!\n");
+	}
+}
+
+void Cmd_Fireball_f(edict_t* ent)
+{
+	vec3_t forward;
+	vec3_t start;
+
+	if (ent->deadflag || ent->client->resp.spectator)
+		return;
+
+	if (ent->client->mana < 25)
+	{
+		gi.cprintf(ent, PRINT_HIGH,
+			"Not enough mana!\n");
+		return;
+	}
+
+	AngleVectors(ent->client->v_angle,
+		forward, NULL, NULL);
+
+	VectorCopy(ent->s.origin, start);
+
+	start[2] += ent->viewheight;
+
+	fire_fireball(ent, start, forward);
+
+	ent->client->mana -= 25;
+}
 
 /*
 =================
@@ -942,6 +991,22 @@ void ClientCommand (edict_t *ent)
 
 	if (level.intermissiontime)
 		return;
+	if (Q_stricmp(cmd, "mana") == 0)
+	{
+		Cmd_Mana_f(ent);
+		return;
+	}
+
+	if (Q_stricmp(cmd, "testmana") == 0)
+	{
+		Cmd_TestMana_f(ent);
+		return;
+	}
+	if (Q_stricmp(cmd, "fireball") == 0)
+	{
+		Cmd_Fireball_f(ent);
+		return;
+	}
 
 	if (Q_stricmp (cmd, "use") == 0)
 		Cmd_Use_f (ent);
