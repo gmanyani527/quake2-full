@@ -948,6 +948,84 @@ void Cmd_Fireball_f(edict_t* ent)
 
 	ent->client->mana -= 25;
 }
+void Cmd_Teleport_f(edict_t* ent)
+{
+	vec3_t forward;
+	vec3_t end;
+	vec3_t destination;
+	vec3_t angles;
+	trace_t tr;
+	int i;
+
+	if (ent->deadflag || ent->client->resp.spectator)
+		return;
+
+	if (ent->client->mana < 30)
+	{
+		gi.cprintf(ent, PRINT_HIGH,
+			"Not enough mana!\n");
+		return;
+	}
+
+	VectorCopy(ent->client->v_angle, angles);
+	angles[PITCH] = 0;
+	angles[ROLL] = 0;
+
+	AngleVectors(angles, forward, NULL, NULL);
+
+	VectorMA(ent->s.origin, 300, forward, end);
+
+	tr = gi.trace(
+		ent->s.origin,
+		ent->mins,
+		ent->maxs,
+		end,
+		ent,
+		MASK_PLAYERSOLID
+	);
+
+	if (tr.startsolid || tr.allsolid ||
+		tr.fraction < 0.1f)
+	{
+		gi.cprintf(ent, PRINT_HIGH,
+			"Teleportation blocked!\n");
+		return;
+	}
+
+	VectorCopy(tr.endpos, destination);
+
+	if (tr.fraction < 1.0f)
+		VectorMA(destination, -2, forward, destination);
+
+	gi.unlinkentity(ent);
+
+	VectorCopy(destination, ent->s.origin);
+	VectorCopy(destination, ent->s.old_origin);
+
+	VectorClear(ent->velocity);
+	ent->groundentity = NULL;
+
+	for (i = 0; i < 3; i++)
+	{
+		ent->client->ps.pmove.origin[i] =
+			ent->s.origin[i] * 8;
+
+		ent->client->ps.pmove.velocity[i] = 0;
+	}
+
+	ent->client->ps.pmove.pm_time = 14;
+	ent->client->ps.pmove.pm_flags |= PMF_TIME_TELEPORT;
+
+	ent->s.event = EV_PLAYER_TELEPORT;
+
+	gi.linkentity(ent);
+
+	gi.sound(ent, CHAN_AUTO,
+		gi.soundindex("misc/tele1.wav"),
+		1, ATTN_NORM, 0);
+
+	ent->client->mana -= 30;
+}
 
 /*
 =================
@@ -1005,6 +1083,11 @@ void ClientCommand (edict_t *ent)
 	if (Q_stricmp(cmd, "fireball") == 0)
 	{
 		Cmd_Fireball_f(ent);
+		return;
+	}
+	if (Q_stricmp(cmd, "teleport") == 0)
+	{
+		Cmd_Teleport_f(ent);
 		return;
 	}
 

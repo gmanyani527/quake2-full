@@ -342,6 +342,65 @@ void ExitLevel (void)
 	}
 
 }
+void UpdatePoison(edict_t* ent)
+{
+	edict_t* attacker;
+
+	if (ent->poisonTicks <= 0)
+		return;
+
+	if (ent->health <= 0 || !ent->takedamage)
+	{
+		ent->poisonTicks = 0;
+		return;
+	}
+
+	if (level.time >= ent->nextPoisonTime)
+	{
+		attacker = ent->poisonAttacker;
+
+		if (!attacker || !attacker->inuse)
+			attacker = ent;
+
+		ent->poisonTicks--;
+		ent->nextPoisonTime = level.time + 1.0f;
+
+		T_Damage(ent, attacker, attacker,
+			vec3_origin, ent->s.origin,
+			vec3_origin, 5, 0,
+			DAMAGE_NO_KNOCKBACK, MOD_UNKNOWN);
+	}
+}
+
+void UpdateBurn(edict_t* ent)
+{
+	edict_t* attacker;
+
+	if (ent->burnTicks <= 0)
+		return;
+
+	if (ent->health <= 0 || !ent->takedamage)
+	{
+		ent->burnTicks = 0;
+		return;
+	}
+
+	if (level.time >= ent->nextBurnTime)
+	{
+		attacker = ent->burnAttacker;
+
+		if (!attacker || !attacker->inuse)
+			attacker = ent;
+
+		ent->burnTicks--;
+		ent->nextBurnTime = level.time + 1.0f;
+
+		T_Damage(ent, attacker, attacker,
+			vec3_origin, ent->s.origin,
+			vec3_origin, 5, 0,
+			DAMAGE_NO_KNOCKBACK, MOD_UNKNOWN);
+	}
+}
 
 /*
 ================
@@ -398,6 +457,16 @@ void G_RunFrame (void)
 			ClientBeginServerFrame (ent);
 			continue;
 		}
+
+		UpdatePoison(ent);
+
+		if (!ent->inuse)
+			continue;
+
+		UpdateBurn(ent);
+
+		if (!ent->inuse)
+			continue;
 
 		G_RunEntity (ent);
 	}

@@ -681,6 +681,7 @@ void monster_fire_blaster (edict_t *self, vec3_t start, vec3_t dir, int damage, 
 void monster_fire_grenade (edict_t *self, vec3_t start, vec3_t aimdir, int damage, int speed, int flashtype);
 void monster_fire_rocket (edict_t *self, vec3_t start, vec3_t dir, int damage, int speed, int flashtype);
 void fire_fireball(edict_t* self, vec3_t start, vec3_t dir);
+void fire_windblast(edict_t* self);
 void monster_fire_railgun (edict_t *self, vec3_t start, vec3_t aimdir, int damage, int kick, int flashtype);
 void monster_fire_bfg (edict_t *self, vec3_t start, vec3_t aimdir, int damage, int speed, int kick, float damage_radius, int flashtype);
 void M_droptofloor (edict_t *ent);
@@ -1058,6 +1059,17 @@ struct edict_s
 
 	int			health;
 	int			max_health;
+	// Wizard status effects
+	float	freezeEndTime;
+	int		poisonTicks;
+	float	nextPoisonTime;
+	float	shockEndTime;
+	float	gravityEndTime;
+	edict_t* poisonAttacker;
+	int		burnTicks;
+	float	nextBurnTime;
+	edict_t* burnAttacker;
+	float	slowEndTime;
 	int			gib_health;
 	int			deadflag;
 	qboolean	show_hostile;

@@ -222,6 +222,39 @@ static void fire_lead (edict_t *self, vec3_t start, vec3_t aimdir, int damage, i
 		{
 			if (tr.ent->takedamage)
 			{
+				if (self->client &&
+					mod == MOD_SHOTGUN &&
+					(tr.ent->svflags & SVF_MONSTER) &&
+					tr.ent->health > 0)
+				{
+					tr.ent->freezeEndTime = level.time + 3.0f;
+					tr.ent->s.renderfx |= RF_SHELL_BLUE;
+					tr.ent->s.effects |= EF_COLOR_SHELL;
+
+					return;
+				}
+				// Poison Stinger
+				if (self->client &&
+					mod == MOD_MACHINEGUN &&
+					(tr.ent->svflags & SVF_MONSTER) &&
+					tr.ent->health > 0)
+				{
+					if (tr.ent->poisonTicks <= 0)
+					{
+						tr.ent->nextPoisonTime = level.time + 1.0f;
+					}
+
+					tr.ent->poisonTicks = 5;
+					tr.ent->poisonAttacker = self;
+				}
+				// Lightning Barrage
+				if (self->client &&
+					mod == MOD_CHAINGUN &&
+					(tr.ent->svflags & SVF_MONSTER) &&
+					tr.ent->health > 0)
+				{
+					tr.ent->shockEndTime = level.time + 0.5f;
+				}
 				T_Damage (tr.ent, self, self, aimdir, tr.endpos, tr.plane.normal, damage, kick, DAMAGE_BULLET, mod);
 			}
 			else
@@ -325,6 +358,15 @@ void blaster_touch (edict_t *self, edict_t *other, cplane_t *plane, csurface_t *
 			mod = MOD_HYPERBLASTER;
 		else
 			mod = MOD_BLASTER;
+		// Arcane Beam slow effect
+		if (mod == MOD_HYPERBLASTER &&
+			self->owner &&
+			self->owner->client &&
+			(other->svflags & SVF_MONSTER) &&
+			other->health > 0)
+		{
+			other->slowEndTime = level.time + 5.0f;
+		}
 		T_Damage (other, self, self->owner, self->velocity, self->s.origin, plane->normal, self->dmg, 1, DAMAGE_ENERGY, mod);
 	}
 	else
@@ -397,6 +439,7 @@ fire_grenade
 */
 static void Grenade_Explode (edict_t *ent)
 {
+	edict_t* target = NULL;
 	vec3_t		origin;
 	int			mod;
 
@@ -429,7 +472,31 @@ static void Grenade_Explode (edict_t *ent)
 	else
 		mod = MOD_G_SPLASH;
 	T_RadiusDamage(ent, ent->owner, ent->dmg, ent->enemy, ent->dmg_radius, mod);
+	// Meteor Blast burn effect
+	if (!(ent->spawnflags & 1) &&
+		ent->owner && ent->owner->client)
+	{
+		while ((target = findradius(target,
+			ent->s.origin, ent->dmg_radius)) != NULL)
+		{
+			if (!(target->svflags & SVF_MONSTER))
+				continue;
 
+			if (target->health <= 0)
+				continue;
+
+			if (!CanDamage(target, ent))
+				continue;
+
+			if (target->burnTicks <= 0)
+			{
+				target->nextBurnTime = level.time + 1.0f;
+			}
+
+			target->burnTicks = 5;
+			target->burnAttacker = ent->owner;
+		}
+	}
 	VectorMA (ent->s.origin, -0.02, ent->velocity, origin);
 	gi.WriteByte (svc_temp_entity);
 	if (ent->waterlevel)
@@ -482,7 +549,50 @@ static void Grenade_Touch (edict_t *ent, edict_t *other, cplane_t *plane, csurfa
 	ent->enemy = other;
 	Grenade_Explode (ent);
 }
+void GravityOrb_Think(edict_t* self)
+{
+	edict_t* target = NULL;
+	vec3_t direction;
+	float distance;
 
+	// Explode when the timer expires
+	if (level.time >= self->gravityEndTime)
+	{
+		Grenade_Explode(self);
+		return;
+	}
+
+	while ((target = findradius(target,
+		self->s.origin, 300)) != NULL)
+	{
+		if (target == self || target == self->owner)
+			continue;
+
+		if (!(target->svflags & SVF_MONSTER))
+			continue;
+
+		if (target->health <= 0)
+			continue;
+
+		if (!CanDamage(target, self))
+			continue;
+
+		VectorSubtract(self->s.origin,
+			target->s.origin, direction);
+
+		distance = VectorNormalize(direction);
+
+		if (distance < 20)
+			continue;
+
+		VectorMA(target->velocity, 150,
+			direction, target->velocity);
+
+		target->groundentity = NULL;
+	}
+
+	self->nextthink = level.time + FRAMETIME;
+}
 void fire_grenade (edict_t *self, vec3_t start, vec3_t aimdir, int damage, int speed, float timer, float damage_radius)
 {
 	edict_t	*grenade;
@@ -540,8 +650,9 @@ void fire_grenade2 (edict_t *self, vec3_t start, vec3_t aimdir, int damage, int 
 	grenade->s.modelindex = gi.modelindex ("models/objects/grenade2/tris.md2");
 	grenade->owner = self;
 	grenade->touch = Grenade_Touch;
-	grenade->nextthink = level.time + timer;
-	grenade->think = Grenade_Explode;
+	grenade->gravityEndTime = level.time + timer;
+	grenade->nextthink = level.time + FRAMETIME;
+	grenade->think = GravityOrb_Think;
 	grenade->dmg = damage;
 	grenade->dmg_radius = damage_radius;
 	grenade->classname = "hgrenade";
@@ -723,7 +834,22 @@ void fire_rail (edict_t *self, vec3_t start, vec3_t aimdir, int damage, int kick
 				ignore = NULL;
 
 			if ((tr.ent != self) && (tr.ent->takedamage))
-				T_Damage (tr.ent, self, self, aimdir, tr.endpos, tr.plane.normal, damage, kick, 0, MOD_RAILGUN);
+			{
+				// Frost Spear freeze effect
+				if (self->client &&
+					(tr.ent->svflags & SVF_MONSTER) &&
+					tr.ent->health > 0)
+				{
+					tr.ent->freezeEndTime = level.time + 6.0f;
+
+					tr.ent->s.effects |= EF_COLOR_SHELL;
+					tr.ent->s.renderfx |= RF_SHELL_BLUE;
+				}
+
+				T_Damage(tr.ent, self, self, aimdir,
+					tr.endpos, tr.plane.normal,
+					damage, kick, 0, MOD_RAILGUN);
+			}
 		}
 
 		VectorCopy (tr.endpos, from);
@@ -950,4 +1076,44 @@ void fire_bfg (edict_t *self, vec3_t start, vec3_t dir, int damage, int speed, f
 		check_dodge (self, bfg->s.origin, dir, speed);
 
 	gi.linkentity (bfg);
+}
+
+void fire_windblast(edict_t* self)
+{
+	edict_t* target = NULL;
+	vec3_t direction;
+	vec3_t forward;
+
+	AngleVectors(self->client->v_angle,
+		forward, NULL, NULL);
+
+	while ((target = findradius(target,
+		self->s.origin, 250)) != NULL)
+	{
+		if (target == self)
+			continue;
+
+		if (!(target->svflags & SVF_MONSTER))
+			continue;
+
+		if (target->health <= 0)
+			continue;
+
+		if (!visible(self, target))
+			continue;
+
+		VectorSubtract(target->s.origin,
+			self->s.origin, direction);
+
+		VectorNormalize(direction);
+
+		if (DotProduct(forward, direction) < 0.5f)
+			continue;
+
+		VectorScale(direction, 800,
+			target->velocity);
+
+		target->velocity[2] += 250;
+		target->groundentity = NULL;
+	}
 }

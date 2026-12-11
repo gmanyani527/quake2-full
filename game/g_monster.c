@@ -355,6 +355,19 @@ void M_SetEffects (edict_t *ent)
 			ent->s.renderfx |= RF_SHELL_GREEN;
 		}
 	}
+	// Burn visual effect
+	if (ent->health > 0 && ent->burnTicks > 0)
+	{
+		ent->s.effects |= EF_COLOR_SHELL;
+		ent->s.renderfx |= RF_SHELL_RED;
+	}
+	// Slow visual effect
+	if (ent->health > 0 &&
+		level.time < ent->slowEndTime)
+	{
+		ent->s.effects |= EF_COLOR_SHELL;
+		ent->s.renderfx |= RF_SHELL_RED | RF_SHELL_BLUE;
+	}
 }
 
 
@@ -407,7 +420,20 @@ void M_MoveFrame (edict_t *self)
 	index = self->s.frame - move->firstframe;
 	if (move->frame[index].aifunc)
 		if (!(self->monsterinfo.aiflags & AI_HOLD_FRAME))
-			move->frame[index].aifunc (self, move->frame[index].dist * self->monsterinfo.scale);
+		{
+			float distance;
+
+			distance = move->frame[index].dist *
+				self->monsterinfo.scale;
+
+			if (self->health > 0 &&
+				level.time < self->slowEndTime)
+			{
+				distance *= 0.1f;
+			}
+
+			move->frame[index].aifunc(self, distance);
+		}
 		else
 			move->frame[index].aifunc (self, 0);
 
@@ -418,6 +444,41 @@ void M_MoveFrame (edict_t *self)
 
 void monster_think (edict_t *self)
 {
+	// Clear expired status effects
+	if (level.time >= self->freezeEndTime)
+		self->freezeEndTime = 0;
+
+	if (level.time >= self->shockEndTime)
+		self->shockEndTime = 0;
+
+	// Remove previous spell colors
+	if (self->freezeEndTime || self->shockEndTime)
+	{
+		self->s.renderfx &= ~(RF_SHELL_RED |
+			RF_SHELL_GREEN | RF_SHELL_BLUE);
+	}
+
+	// Freeze effect
+	if (self->health > 0 &&
+		level.time < self->freezeEndTime)
+	{
+		self->s.effects |= EF_COLOR_SHELL;
+		self->s.renderfx |= RF_SHELL_BLUE;
+
+		self->nextthink = level.time + FRAMETIME;
+		return;
+	}
+
+	// Shock effect
+	if (self->health > 0 &&
+		level.time < self->shockEndTime)
+	{
+		self->s.effects |= EF_COLOR_SHELL;
+		self->s.renderfx |= RF_SHELL_RED | RF_SHELL_GREEN;
+
+		self->nextthink = level.time + FRAMETIME;
+		return;
+	}
 	M_MoveFrame (self);
 	if (self->linkcount != self->monsterinfo.linkcount)
 	{
