@@ -498,7 +498,19 @@ extern	int	body_armor_index;
 #define MOD_TRIGGER_HURT	31
 #define MOD_HIT				32
 #define MOD_TARGET_BLASTER	33
+// Custom spell damage types
+#define MOD_POISON 34
+#define MOD_BURN 35
+
+// Elemental types
+#define ELEMENT_NONE 0
+#define ELEMENT_FIRE 1
+#define ELEMENT_ICE 2
+#define ELEMENT_LIGHTNING 3
+#define ELEMENT_POISON 4
+#define ELEMENT_ARCANE 5
 #define MOD_FRIENDLY_FIRE	0x8000000
+float GetElementMultiplier(edict_t* target, int element);
 
 extern	int	meansOfDeath;
 

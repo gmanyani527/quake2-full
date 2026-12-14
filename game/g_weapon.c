@@ -227,7 +227,8 @@ static void fire_lead (edict_t *self, vec3_t start, vec3_t aimdir, int damage, i
 					(tr.ent->svflags & SVF_MONSTER) &&
 					tr.ent->health > 0)
 				{
-					tr.ent->freezeEndTime = level.time + 3.0f;
+					tr.ent->freezeEndTime = level.time +
+						3.0f * GetElementMultiplier(tr.ent, ELEMENT_ICE);
 					tr.ent->s.renderfx |= RF_SHELL_BLUE;
 					tr.ent->s.effects |= EF_COLOR_SHELL;
 
@@ -253,7 +254,8 @@ static void fire_lead (edict_t *self, vec3_t start, vec3_t aimdir, int damage, i
 					(tr.ent->svflags & SVF_MONSTER) &&
 					tr.ent->health > 0)
 				{
-					tr.ent->shockEndTime = level.time + 0.5f;
+					tr.ent->shockEndTime = level.time +
+						0.5f * GetElementMultiplier(tr.ent, ELEMENT_LIGHTNING);
 				}
 				T_Damage (tr.ent, self, self, aimdir, tr.endpos, tr.plane.normal, damage, kick, DAMAGE_BULLET, mod);
 			}
@@ -365,7 +367,8 @@ void blaster_touch (edict_t *self, edict_t *other, cplane_t *plane, csurface_t *
 			(other->svflags & SVF_MONSTER) &&
 			other->health > 0)
 		{
-			other->slowEndTime = level.time + 5.0f;
+			other->slowEndTime = level.time +
+				5.0f * GetElementMultiplier(other, ELEMENT_ARCANE);
 		}
 		T_Damage (other, self, self->owner, self->velocity, self->s.origin, plane->normal, self->dmg, 1, DAMAGE_ENERGY, mod);
 	}
@@ -840,7 +843,8 @@ void fire_rail (edict_t *self, vec3_t start, vec3_t aimdir, int damage, int kick
 					(tr.ent->svflags & SVF_MONSTER) &&
 					tr.ent->health > 0)
 				{
-					tr.ent->freezeEndTime = level.time + 6.0f;
+					tr.ent->freezeEndTime = level.time +
+						6.0f * GetElementMultiplier(tr.ent, ELEMENT_ICE);
 
 					tr.ent->s.effects |= EF_COLOR_SHELL;
 					tr.ent->s.renderfx |= RF_SHELL_BLUE;

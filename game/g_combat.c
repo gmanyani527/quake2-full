@@ -373,7 +373,110 @@ qboolean CheckTeamDamage (edict_t *targ, edict_t *attacker)
 		// if ((ability to damage a teammate == OFF) && (targ's team == attacker's team))
 	return false;
 }
+int GetDamageElement(int mod)
+{
+	switch (mod)
+	{
+	case MOD_ROCKET:
+	case MOD_R_SPLASH:
+	case MOD_GRENADE:
+	case MOD_G_SPLASH:
+	case MOD_BURN:
+		return ELEMENT_FIRE;
 
+	case MOD_SHOTGUN:
+	case MOD_RAILGUN:
+		return ELEMENT_ICE;
+
+	case MOD_CHAINGUN:
+		return ELEMENT_LIGHTNING;
+
+	case MOD_MACHINEGUN:
+	case MOD_POISON:
+		return ELEMENT_POISON;
+
+	case MOD_BLASTER:
+	case MOD_HYPERBLASTER:
+		return ELEMENT_ARCANE;
+
+	default:
+		return ELEMENT_NONE;
+	}
+}
+float GetElementMultiplier(edict_t* target, int element)
+{
+	char* name;
+
+	if (!(target->svflags & SVF_MONSTER))
+		return 1.0f;
+
+	name = target->classname;
+
+	if (!name)
+		return 1.0f;
+
+	// Soldier
+	if (strncmp(name, "monster_soldier", 15) == 0)
+	{
+		if (element == ELEMENT_LIGHTNING)
+			return 0.5f;
+
+		if (element == ELEMENT_ICE)
+			return 1.5f;
+	}
+
+	// Tank
+	if (strncmp(name, "monster_tank", 12) == 0)
+	{
+		if (element == ELEMENT_FIRE)
+			return 0.5f;
+
+		if (element == ELEMENT_LIGHTNING)
+			return 1.5f;
+	}
+
+	// Gunner
+	if (strcmp(name, "monster_gunner") == 0)
+	{
+		if (element == ELEMENT_POISON)
+			return 0.5f;
+
+		if (element == ELEMENT_FIRE)
+			return 1.5f;
+	}
+
+	// Mutant
+	if (strcmp(name, "monster_mutant") == 0)
+	{
+		if (element == ELEMENT_ICE)
+			return 0.5f;
+
+		if (element == ELEMENT_POISON)
+			return 1.5f;
+	}
+
+	// Berserker
+	if (strcmp(name, "monster_berserk") == 0)
+	{
+		if (element == ELEMENT_FIRE)
+			return 0.5f;
+
+		if (element == ELEMENT_ICE)
+			return 1.5f;
+	}
+
+	// Gladiator
+	if (strcmp(name, "monster_gladiator") == 0)
+	{
+		if (element == ELEMENT_ARCANE)
+			return 0.5f;
+
+		if (element == ELEMENT_LIGHTNING)
+			return 1.5f;
+	}
+
+	return 1.0f;
+}
 void T_Damage (edict_t *targ, edict_t *inflictor, edict_t *attacker, vec3_t dir, vec3_t point, vec3_t normal, int damage, int knockback, int dflags, int mod)
 {
 	gclient_t	*client;
@@ -382,6 +485,8 @@ void T_Damage (edict_t *targ, edict_t *inflictor, edict_t *attacker, vec3_t dir,
 	int			asave;
 	int			psave;
 	int			te_sparks;
+	int			element;
+	float		multiplier;
 
 	if (!targ->takedamage)
 		return;
@@ -446,7 +551,27 @@ void T_Damage (edict_t *targ, edict_t *inflictor, edict_t *attacker, vec3_t dir,
 			VectorAdd (targ->velocity, kvel, targ->velocity);
 		}
 	}
+	// Wizard elemental affinity system
+	if (attacker && attacker->client &&
+		(targ->svflags & SVF_MONSTER) &&
+		targ->health > 0 && damage > 0)
+	{
+		element = GetDamageElement(mod);
 
+		multiplier = GetElementMultiplier(targ, element);
+
+		gi.cprintf(attacker, PRINT_HIGH,
+			"Monster: %s | Base Damage: %d | Multiplier: %.1f\n",
+			targ->classname, damage, multiplier);
+
+		damage = (int)(damage * multiplier);
+
+		if (damage < 1)
+			damage = 1;
+
+		gi.cprintf(attacker, PRINT_HIGH,
+			"Adjusted Damage: %d\n", damage);
+	}
 	take = damage;
 	save = 0;
 

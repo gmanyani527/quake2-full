@@ -368,7 +368,7 @@ void UpdatePoison(edict_t* ent)
 		T_Damage(ent, attacker, attacker,
 			vec3_origin, ent->s.origin,
 			vec3_origin, 5, 0,
-			DAMAGE_NO_KNOCKBACK, MOD_UNKNOWN);
+			DAMAGE_NO_KNOCKBACK, MOD_POISON);
 	}
 }
 
@@ -398,7 +398,7 @@ void UpdateBurn(edict_t* ent)
 		T_Damage(ent, attacker, attacker,
 			vec3_origin, ent->s.origin,
 			vec3_origin, 5, 0,
-			DAMAGE_NO_KNOCKBACK, MOD_UNKNOWN);
+			DAMAGE_NO_KNOCKBACK, MOD_BURN);
 	}
 }
 
@@ -461,7 +461,6 @@ void G_RunFrame (void)
 		UpdatePoison(ent);
 
 		if (!ent->inuse)
-			continue;
 
 		UpdateBurn(ent);
 
