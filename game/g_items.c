@@ -1129,6 +1129,111 @@ void SpawnItem (edict_t *ent, gitem_t *item)
 		gi.modelindex (ent->model);
 }
 
+
+/* =========================================
+   Wizard Artifact System
+   ========================================= */
+
+   // Artifact 1: Mana Crystal
+qboolean Pickup_ManaCrystal(edict_t* ent, edict_t* other)
+{
+	if (!other->client)
+		return false;
+
+	if (other->client->hasManaCrystal)
+		return false;
+
+	other->client->hasManaCrystal = true;
+
+	other->client->maxMana += 50;
+	other->client->mana = other->client->maxMana;
+
+	gi.cprintf(other, PRINT_HIGH,
+		"Mana Crystal: +50 Max Mana!\n");
+
+	return true;
+}
+
+// Artifact 2: Heart Stone
+qboolean Pickup_HeartStone(edict_t* ent, edict_t* other)
+{
+	if (!other->client)
+		return false;
+
+	if (other->client->hasHeartStone)
+		return false;
+
+	other->client->hasHeartStone = true;
+
+	other->max_health += 50;
+	other->health = other->max_health;
+
+	gi.cprintf(other, PRINT_HIGH,
+		"Heart Stone: +50 Max Health!\n");
+
+	return true;
+}
+
+// Artifact 3: Wind Boots
+qboolean Pickup_WindBoots(edict_t* ent, edict_t* other)
+{
+	if (!other->client)
+		return false;
+
+	if (other->client->hasWindBoots)
+		return false;
+
+	other->client->hasWindBoots = true;
+
+	gi.cprintf(other, PRINT_HIGH,
+		"Wind Boots acquired!\n");
+
+	return true;
+}
+
+// Artifact 4: Arcane Ring
+qboolean Pickup_ArcaneRing(edict_t* ent, edict_t* other)
+{
+	gi.cprintf(other, PRINT_HIGH,
+		"Arcane Ring function called!\n");
+
+	if (!other->client)
+		return false;
+
+	if (other->client->hasArcaneRing)
+	{
+		gi.cprintf(other, PRINT_HIGH,
+			"You already have the Arcane Ring!\n");
+
+		return false;
+	}
+
+	other->client->hasArcaneRing = true;
+
+	gi.cprintf(other, PRINT_HIGH,
+		"Arcane Ring: +25%% Spell Damage!\n");
+
+	return true;
+}
+
+// Artifact 5: Time Amulet
+qboolean Pickup_TimeAmulet(edict_t* ent, edict_t* other)
+{
+	if (!other->client)
+		return false;
+
+	if (other->client->hasTimeAmulet)
+		return false;
+
+	other->client->hasTimeAmulet = true;
+
+	gi.cprintf(other, PRINT_HIGH,
+		"Time Amulet: 30%% Shorter Cooldowns!\n");
+
+	return true;
+}
+
+
 //======================================================================
 
 gitem_t	itemlist[] = 
@@ -1665,10 +1770,10 @@ always owned, never in the world
 /*QUAKED item_quad (.3 .3 1) (-16 -16 -16) (16 16 16)
 */
 	{
-		"item_quad", 
-		Pickup_Powerup,
-		Use_Quad,
-		Drop_General,
+		"item_quad",
+		Pickup_ArcaneRing,
+		NULL,
+		NULL,
 		NULL,
 		"items/pkup.wav",
 		"models/items/quaddama/tris.md2", EF_ROTATE,
@@ -1689,9 +1794,9 @@ always owned, never in the world
 */
 	{
 		"item_invulnerability",
-		Pickup_Powerup,
-		Use_Invulnerability,
-		Drop_General,
+		Pickup_ManaCrystal,
+		NULL,
+		NULL,
 		NULL,
 		"items/pkup.wav",
 		"models/items/invulner/tris.md2", EF_ROTATE,
@@ -1712,9 +1817,9 @@ always owned, never in the world
 */
 	{
 		"item_silencer",
-		Pickup_Powerup,
-		Use_Silencer,
-		Drop_General,
+		Pickup_TimeAmulet,
+		NULL,
+		NULL,
 		NULL,
 		"items/pkup.wav",
 		"models/items/silencer/tris.md2", EF_ROTATE,
@@ -1758,9 +1863,9 @@ always owned, never in the world
 */
 	{
 		"item_enviro",
-		Pickup_Powerup,
-		Use_Envirosuit,
-		Drop_General,
+		Pickup_WindBoots,
+		NULL,
+		NULL,
 		NULL,
 		"items/pkup.wav",
 		"models/items/enviro/tris.md2", EF_ROTATE,
@@ -1806,7 +1911,7 @@ gives +1 to maximum health
 */
 	{
 		"item_adrenaline",
-		Pickup_Adrenaline,
+		Pickup_HeartStone,
 		NULL,
 		NULL,
 		NULL,

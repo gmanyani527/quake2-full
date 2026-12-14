@@ -889,6 +889,18 @@ typedef struct
 	qboolean	spectator;			// client is a spectator
 } client_respawn_t;
 
+
+#define SPELL_BLASTER           0
+#define SPELL_SHOTGUN           1
+#define SPELL_SUPERSHOTGUN      2
+#define SPELL_MACHINEGUN        3
+#define SPELL_CHAINGUN          4
+#define SPELL_GRENADE           5
+#define SPELL_GRENADELAUNCHER   6
+#define SPELL_ROCKET            7
+#define SPELL_HYPERBLASTER      8
+#define SPELL_RAILGUN           9
+
 // this structure is cleared on each PutClientInServer(),
 // except for 'client->pers'
 struct gclient_s
@@ -900,10 +912,18 @@ struct gclient_s
 	// private to game
 	client_persistant_t	pers;
 	client_respawn_t	resp;
+
+	// Artifact ownership
+	qboolean hasManaCrystal;
+	qboolean hasHeartStone;
+	qboolean hasWindBoots;
+	qboolean hasArcaneRing;
+	qboolean hasTimeAmulet;
 	// Wizard mana system
 	int		mana;
 	int		maxMana;
 	float	nextManaRegen;
+	float spellCooldown[10];
 	pmove_state_t		old_pmove;	// for detecting out-of-pmove changes
 
 	qboolean	showscores;			// set layout stat

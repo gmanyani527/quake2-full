@@ -1630,7 +1630,15 @@ void ClientThink (edict_t *ent, usercmd_t *ucmd)
 		}
 
 		pm.cmd = *ucmd;
+		// Wind Boots movement bonus
 
+		if (ent->client->hasWindBoots &&
+			ent->health > 0)
+		{
+			pm.cmd.forwardmove *= 1.25f;
+			pm.cmd.sidemove *= 1.25f;
+		}
+		
 		pm.trace = PM_trace;	// adds default parms
 		pm.pointcontents = gi.pointcontents;
 

@@ -114,6 +114,32 @@ void PlayerNoise(edict_t *who, vec3_t where, int type)
 	gi.linkentity (noise);
 }
 
+qboolean SpellReady(edict_t* ent, int spell)
+{
+	if (level.time < ent->client->spellCooldown[spell])
+	{
+		gi.cprintf(ent, PRINT_HIGH,
+			"Spell on cooldown: %.1f seconds remaining\n",
+			ent->client->spellCooldown[spell] - level.time);
+
+		return false;
+	}
+
+	return true;
+}
+
+void StartSpellCooldown(edict_t* ent, int spell,
+	float duration)
+{
+	if (ent->client->hasTimeAmulet)
+	{
+		duration *= 0.7f;
+	}
+
+	ent->client->spellCooldown[spell] =
+		level.time + duration;
+}
+
 
 qboolean Pickup_Weapon (edict_t *ent, edict_t *other)
 {
@@ -564,7 +590,7 @@ void weapon_grenade_fire (edict_t *ent, qboolean held)
 	timer = ent->client->grenade_time - level.time;
 	speed = GRENADE_MINSPEED + (GRENADE_TIMER - timer) * ((GRENADE_MAXSPEED - GRENADE_MINSPEED) / GRENADE_TIMER);
 	fire_grenade2 (ent, start, forward, damage, speed, timer, radius, held);
-
+	StartSpellCooldown(ent, SPELL_GRENADE, 5.0f);
 	if (! ( (int)dmflags->value & DF_INFINITE_AMMO ) )
 		ent->client->pers.inventory[ent->client->ammo_index]--;
 
@@ -612,6 +638,10 @@ void Weapon_Grenade (edict_t *ent)
 		if ( ((ent->client->latched_buttons|ent->client->buttons) & BUTTON_ATTACK) )
 		{
 			ent->client->latched_buttons &= ~BUTTON_ATTACK;
+			if (!SpellReady(ent, SPELL_GRENADE))
+			{
+				return;
+			}
 			if (ent->client->pers.inventory[ent->client->ammo_index])
 			{
 				ent->client->ps.gunframe = 1;
@@ -726,7 +756,7 @@ void weapon_grenadelauncher_fire (edict_t *ent)
 	ent->client->kick_angles[0] = -1;
 
 	fire_grenade (ent, start, forward, damage, 600, 2.5, radius);
-
+	StartSpellCooldown(ent, SPELL_GRENADELAUNCHER, 3.0f);
 	gi.WriteByte (svc_muzzleflash);
 	gi.WriteShort (ent-g_edicts);
 	gi.WriteByte (MZ_GRENADE | is_silenced);
@@ -744,6 +774,11 @@ void Weapon_GrenadeLauncher (edict_t *ent)
 {
 	static int	pause_frames[]	= {34, 51, 59, 0};
 	static int	fire_frames[]	= {6, 0};
+	if (!SpellReady(ent, SPELL_GRENADELAUNCHER))
+	{
+		ent->client->ps.gunframe++;
+		return;
+	}
 
 	Weapon_Generic (ent, 5, 16, 59, 64, pause_frames, fire_frames, weapon_grenadelauncher_fire);
 }
@@ -781,7 +816,7 @@ void Weapon_RocketLauncher_Fire (edict_t *ent)
 	VectorSet(offset, 8, 8, ent->viewheight-8);
 	P_ProjectSource (ent->client, ent->s.origin, offset, forward, right, start);
 	fire_rocket (ent, start, forward, damage, 650, damage_radius, radius_damage);
-
+	StartSpellCooldown(ent, SPELL_ROCKET, 2.0f);
 	// send muzzle flash
 	gi.WriteByte (svc_muzzleflash);
 	gi.WriteShort (ent-g_edicts);
@@ -801,6 +836,11 @@ void Weapon_RocketLauncher (edict_t *ent)
 	static int	pause_frames[]	= {25, 33, 42, 50, 0};
 	static int	fire_frames[]	= {5, 0};
 
+	if (!SpellReady(ent, SPELL_ROCKET))
+	{
+		ent->client->ps.gunframe++;
+		return;
+	}
 	Weapon_Generic (ent, 4, 12, 50, 54, pause_frames, fire_frames, Weapon_RocketLauncher_Fire);
 }
 
@@ -859,11 +899,17 @@ void Weapon_Blaster_Fire (edict_t *ent)
 {
 	int		damage;
 
+	if (!SpellReady(ent, SPELL_BLASTER))
+	{
+		ent->client->ps.gunframe++;
+		return;
+	}
 	if (deathmatch->value)
 		damage = 15;
 	else
 		damage = 10;
 	Blaster_Fire (ent, vec3_origin, damage, false, EF_BLASTER);
+	StartSpellCooldown(ent, SPELL_BLASTER, 0.5f);
 	ent->client->ps.gunframe++;
 }
 
@@ -901,9 +947,9 @@ void Weapon_HyperBlaster_Fire (edict_t *ent)
 			}
 			NoAmmoWeaponChange (ent);
 		}
-		else
+		else if (SpellReady(ent, SPELL_HYPERBLASTER))
 		{
-			rotation = (ent->client->ps.gunframe - 5) * 2*M_PI/6;
+			rotation = (ent->client->ps.gunframe - 5) * 2 * M_PI / 6;
 			offset[0] = -4 * sin(rotation);
 			offset[1] = 0;
 			offset[2] = 4 * cos(rotation);
@@ -913,6 +959,7 @@ void Weapon_HyperBlaster_Fire (edict_t *ent)
 			else
 				effect = 0;
 			Blaster_Fire (ent, offset, damage, true, effect);
+			StartSpellCooldown(ent, SPELL_HYPERBLASTER, 0.2f);
 			if (! ( (int)dmflags->value & DF_INFINITE_AMMO ) )
 				ent->client->pers.inventory[ent->client->ammo_index]--;
 
@@ -991,7 +1038,10 @@ void Machinegun_Fire (edict_t *ent)
 		NoAmmoWeaponChange (ent);
 		return;
 	}
-
+	if (!SpellReady(ent, SPELL_MACHINEGUN))
+	{
+		return;
+	}
 	if (is_quad)
 	{
 		damage *= 4;
@@ -1020,7 +1070,7 @@ void Machinegun_Fire (edict_t *ent)
 	VectorSet(offset, 0, 8, ent->viewheight-8);
 	P_ProjectSource (ent->client, ent->s.origin, offset, forward, right, start);
 	fire_bullet (ent, start, forward, damage, kick, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, MOD_MACHINEGUN);
-
+	StartSpellCooldown(ent, SPELL_MACHINEGUN, 0.2f);
 	gi.WriteByte (svc_muzzleflash);
 	gi.WriteShort (ent-g_edicts);
 	gi.WriteByte (MZ_MACHINEGUN | is_silenced);
@@ -1140,6 +1190,10 @@ void Chaingun_Fire (edict_t *ent)
 		damage *= 4;
 		kick *= 4;
 	}
+	if (!SpellReady(ent, SPELL_CHAINGUN))
+	{
+		return;
+	}
 
 	for (i=0 ; i<3 ; i++)
 	{
@@ -1158,6 +1212,7 @@ void Chaingun_Fire (edict_t *ent)
 
 		fire_bullet (ent, start, forward, damage, kick, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, MOD_CHAINGUN);
 	}
+	StartSpellCooldown(ent, SPELL_CHAINGUN, 0.3f);
 
 	// send muzzle flash
 	gi.WriteByte (svc_muzzleflash);
@@ -1198,6 +1253,14 @@ void weapon_shotgun_fire (edict_t *ent)
 	int			kick = 8;
 
 	if (ent->client->ps.gunframe == 9)
+	{
+		ent->client->ps.gunframe++;
+		return;
+	}
+	StartSpellCooldown(ent, SPELL_SHOTGUN, 3.0f);
+
+	// Check spell cooldown
+	if (!SpellReady(ent, SPELL_SHOTGUN))
 	{
 		ent->client->ps.gunframe++;
 		return;
@@ -1253,6 +1316,12 @@ void weapon_supershotgun_fire (edict_t *ent)
 	int			damage = 6;
 	int			kick = 12;
 
+	if (!SpellReady(ent, SPELL_SUPERSHOTGUN))
+	{
+		ent->client->ps.gunframe++;
+		return;
+	}
+
 	AngleVectors (ent->client->v_angle, forward, right, NULL);
 
 	VectorScale (forward, -2, ent->client->kick_origin);
@@ -1267,14 +1336,8 @@ void weapon_supershotgun_fire (edict_t *ent)
 		kick *= 4;
 	}
 
-	v[PITCH] = ent->client->v_angle[PITCH];
-	v[YAW]   = ent->client->v_angle[YAW] - 5;
-	v[ROLL]  = ent->client->v_angle[ROLL];
-	AngleVectors (v, forward, NULL, NULL);
 	fire_windblast(ent);
-	v[YAW]   = ent->client->v_angle[YAW] + 5;
-	AngleVectors (v, forward, NULL, NULL);
-	fire_windblast(ent);
+	StartSpellCooldown(ent, SPELL_SUPERSHOTGUN, 2.0f);
 
 	// send muzzle flash
 	gi.WriteByte (svc_muzzleflash);
@@ -1318,6 +1381,11 @@ void weapon_railgun_fire (edict_t *ent)
 	damage = 25;
 	kick = 0;
 
+	if (!SpellReady(ent, SPELL_RAILGUN))
+	{
+		ent->client->ps.gunframe++;
+		return;
+	}
 	if (is_quad)
 	{
 		damage *= 4;
@@ -1332,6 +1400,7 @@ void weapon_railgun_fire (edict_t *ent)
 	VectorSet(offset, 0, 7,  ent->viewheight-8);
 	P_ProjectSource (ent->client, ent->s.origin, offset, forward, right, start);
 	fire_rail (ent, start, forward, damage, kick);
+	StartSpellCooldown(ent, SPELL_RAILGUN, 5.0f);
 
 	// send muzzle flash
 	gi.WriteByte (svc_muzzleflash);

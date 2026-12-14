@@ -557,7 +557,12 @@ void T_Damage (edict_t *targ, edict_t *inflictor, edict_t *attacker, vec3_t dir,
 		targ->health > 0 && damage > 0)
 	{
 		element = GetDamageElement(mod);
-
+		// Arcane Ring damage bonus
+		if (attacker->client->hasArcaneRing &&
+			element != ELEMENT_NONE)
+		{
+			damage = (int)(damage * 1.25f);
+		}
 		multiplier = GetElementMultiplier(targ, element);
 
 		gi.cprintf(attacker, PRINT_HIGH,
