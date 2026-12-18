@@ -1352,6 +1352,15 @@ void ClientBegin (edict_t *ent)
 
 	// make sure all view stuff is valid
 	ClientEndServerFrame (ent);
+
+	// Wizard Mod welcome message
+	gi.centerprintf(ent,
+		"WELCOME TO WIZARD MOD!\n"
+		"\n"
+		"10 Spells | 5 Status Effects\n"
+		"Elemental Affinities | 5 Artifacts\n"
+		"\n"
+		"Type wizardhelp in the console for help.\n");
 }
 
 /*

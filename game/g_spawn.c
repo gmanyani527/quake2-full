@@ -701,6 +701,20 @@ char *single_statusbar =
 "	xv	148 "
 "	pic	11 "
 "endif "
+
+// Wizard HUD labels
+"yb -88 "
+"xv 0 string2 \"Mana\" "
+"xv 208 string2 \"Artifacts\" "
+
+// Wizard HUD values
+"yb -78 "
+"xv 0 num 3 18 "
+"xv 50 string \"/\" "
+"xv 65 num 3 19 "
+
+"xv 208 num 1 21 "
+"xv 225 string \"/5\" "
 ;
 
 char *dm_statusbar =

@@ -900,6 +900,11 @@ typedef struct
 #define SPELL_ROCKET            7
 #define SPELL_HYPERBLASTER      8
 #define SPELL_RAILGUN           9
+// Wizard HUD statistics
+#define STAT_MANA           18
+#define STAT_MAX_MANA       19
+#define STAT_SPELL_COOLDOWN 20
+#define STAT_ARTIFACTS      21
 
 // this structure is cleared on each PutClientInServer(),
 // except for 'client->pers'

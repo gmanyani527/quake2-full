@@ -1027,6 +1027,30 @@ void Cmd_Teleport_f(edict_t* ent)
 	ent->client->mana -= 30;
 }
 
+void Cmd_WizardHelp_f(edict_t* ent)
+{
+	gi.centerprintf(ent,
+		"====== WIZARD MOD HELP ======\n"
+		"\n"
+		"WEAPON SPELLS\n"
+		"Blaster - Arcane Bolt\n"
+		"Shotgun - Ice Shards (Freeze)\n"
+		"Super Shotgun - Wind Blast\n"
+		"Machinegun - Poison Stinger\n"
+		"Chaingun - Lightning (Shock)\n"
+		"Grenades - Gravity Orb\n"
+		"Grenade Launcher - Meteor (Burn)\n"
+		"Rocket Launcher - Fireball\n"
+		"Hyperblaster - Arcane Beam (Slow)\n"
+		"Railgun - Frost Spear\n"
+		"\n"
+		"SPECIAL ABILITIES\n"
+		"F - Fireball | T - Teleport\n"
+		"Mana regenerates automatically.\n"
+		"Collect powerups for artifact bonuses.\n"
+		"Exploit enemy elemental weaknesses.\n");
+}
+
 /*
 =================
 ClientCommand
@@ -1088,6 +1112,11 @@ void ClientCommand (edict_t *ent)
 	if (Q_stricmp(cmd, "teleport") == 0)
 	{
 		Cmd_Teleport_f(ent);
+		return;
+	}
+	if (Q_stricmp(cmd, "wizardhelp") == 0)
+	{
+		Cmd_WizardHelp_f(ent);
 		return;
 	}
 

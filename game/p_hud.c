@@ -520,6 +520,21 @@ void G_SetStats (edict_t *ent)
 		ent->client->ps.stats[STAT_HELPICON] = 0;
 
 	ent->client->ps.stats[STAT_SPECTATOR] = 0;
+
+	// Wizard mana HUD
+	ent->client->ps.stats[STAT_MANA] =
+		ent->client->mana;
+
+	ent->client->ps.stats[STAT_MAX_MANA] =
+		ent->client->maxMana;
+
+	// Artifact counter
+	ent->client->ps.stats[STAT_ARTIFACTS] =
+		ent->client->hasManaCrystal +
+		ent->client->hasHeartStone +
+		ent->client->hasWindBoots +
+		ent->client->hasArcaneRing +
+		ent->client->hasTimeAmulet;
 }
 
 /*
